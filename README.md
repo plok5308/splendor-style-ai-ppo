@@ -31,6 +31,8 @@ and no model weights; the game and the AI run at playpentacle.com.
 - **Where it runs.** On Cloudflare Workers, in a TypeScript port of the network. The
   weights never reach the browser.
 
+![The 8 levels as a staircase of Elo, from Beginner at 791 to Legend at 1,893](images/levels.png)
+
 | Level | Name | Opponent | Elo |
 |---|---|---|---|
 | 1 | Beginner | early PPO snapshot | 791 |
