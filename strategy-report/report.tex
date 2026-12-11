@@ -33,7 +33,7 @@ We trained an agent for a two-player card game with the same cards and setup as 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/fig-profile.pdf}
-\caption{The self-play agent (final network) and a rule-based bot that plays by the usual advice, each in games against itself. The agent buys half as many cards, few of them from level~1, reserves ten times as often, almost never takes two tokens of one colour or a noble, and builds on fewer colours. Values are per player per game; each row has its own scale.}
+\caption{The self-play agent (final network) and a rule-based bot that plays by the usual advice, each in games against itself. The agent buys half as many cards, few of them from level~1, reserves ten times as often, almost never takes two tokens of one colour or a noble, and builds on fewer colours: at the end of a game it has three or more cards in 1.64 of the five colours, the bot in 4.38. Values are per player per game; each row has its own scale.}
 \label{fig:profile}
 \end{figure}
 
@@ -127,7 +127,7 @@ Reserves & 7.21 $\pm$ 0.04 & 7.24 $\pm$ 0.17 & 0.72 $\pm$ 0.04 \\
 \quad later bought & 68.6\% & 67.8\% & 4.9\% \\
 Gold spent per card bought & 0.69 & 0.69 & 0.04 \\
 Two-of-a-kind takes & 0.24 $\pm$ 0.02 & 0.20 $\pm$ 0.05 & 3.43 $\pm$ 0.07 \\
-Gem colours with 3+ cards & 1.64 $\pm$ 0.02 & 1.66 $\pm$ 0.08 & 4.38 $\pm$ 0.04 \\
+Colours with 3+ cards (of 5) & 1.64 $\pm$ 0.02 & 1.66 $\pm$ 0.08 & 4.38 $\pm$ 0.04 \\
 First player wins & 53.2\% & 52.9\% & 58.1\% \\
 \midrule
 Games & 2,000 & 160 & 1,000 \\
@@ -219,7 +219,7 @@ Figure~\ref{fig:evolution} shows the same measurements for the checkpoints. From
 \begin{figure}[tbp]
 \centering
 \includegraphics[width=\textwidth]{figures/fig-evolution.pdf}
-\caption{Per-player, per-game averages across training, each checkpoint in games against itself. ``Early'' is an early checkpoint from an earlier training run; L4 to L8 are the difficulty levels (L8 without search). Bars are 95\% confidence intervals, mostly smaller than the markers. The dashed line is the rule-based bot.}
+\caption{Per-player, per-game averages across training, each checkpoint in games against itself. ``Early'' is an early checkpoint from an earlier training run; L4 to L8 are the difficulty levels (L8 without search). ``Colours with 3 or more cards'' counts the gem colours, of five, in which a player owns at least three cards at the end of the game. Bars are 95\% confidence intervals, mostly smaller than the markers. The dashed line is the rule-based bot.}
 \label{fig:evolution}
 \end{figure}
 
@@ -241,7 +241,7 @@ Several features of the two-player game plausibly favour this plan, though we ha
 
 A PPO agent trained by self-play on a two-player Splendor-style game converged on a consistent strategy: three-gem openings, frequent reserves for gold and for targets it later buys, concentration on one or two colours, few cards, very few nobles, and a late finish. Most of these habits strengthen across the checkpoints of one training run, and the style survives the addition of search. We release the aggregated data and figures, and the agent itself can be played at \url{https://playpentacle.com}; strategy notes for players are at \url{https://playpentacle.com/en/strategy/}.
 
-\begin{thebibliography}{9}\small
+\begin{thebibliography}{9}\small\setlength{\itemsep}{1pt}
 \bibitem{splendor} M.~Andr\'e. \emph{Splendor} [board game]. Space Cowboys, 2014.
 \bibitem{alphago} D.~Silver et al. Mastering the game of Go with deep neural networks and tree search. \emph{Nature}, 529:484--489, 2016.
 \bibitem{alphagozero} D.~Silver et al. Mastering the game of Go without human knowledge. \emph{Nature}, 550:354--359, 2017.

@@ -37,7 +37,7 @@ function legend(items, x, y) {
 function evolution() {
   const agents = data('agents.csv'), byId = Object.fromEntries(agents.map(a => [a.agent_id, a]));
   const ids = ['early', 'L4', 'L5', 'L6', 'L7', 'final'], cats = ['Early', 'L4', 'L5', 'L6', 'L7', 'L8'];
-  const panels = [['l1', 'Level 1 cards bought', 16], ['sages', 'Nobles taken', 1.4], ['reserves', 'Reserves', 8], ['elements3', 'Gem colours with 3+ cards', 5]];
+  const panels = [['l1', 'Level 1 cards bought', 16], ['sages', 'Nobles taken', 1.4], ['reserves', 'Reserves', 8], ['elements3', 'Colours with 3 or more cards (of 5)', 5]];
   const W = 650, pw = 325, ph = 190, top0 = 30, H = top0 + 2 * ph;
   let b = legend([['Agent (checkpoints in training order)', BLUE, 'line'], ['Rule-based bot', ORANGE, 'dash']], 8, 16);
   panels.forEach(([key, title, max], p) => {
@@ -114,7 +114,7 @@ function points() {
 function profile() {
   const byId = Object.fromEntries(data('agents.csv').map(a => [a.agent_id, a]));
   const rows = [['cards', 'Cards bought', 1], ['l1', 'Level 1 cards bought', 1], ['reserves', 'Reserves', 1],
-    ['twoOfAKind', 'Two-of-a-kind token takes', 2], ['sages', 'Nobles taken', 2], ['elements3', 'Gem colours with 3+ cards', 2]];
+    ['twoOfAKind', 'Two-of-a-kind token takes', 2], ['sages', 'Nobles taken', 2], ['elements3', 'Colours with 3+ cards (of 5)', 2]];
   const W = 650, x0 = 196, x1 = W - 60, bh = 13, rowH = 46, top = 34;
   let b = legend([['Final network', BLUE, 'box'], ['Rule-based bot', ORANGE, 'box']], 8, 16);
   rows.forEach(([key, label, digits], i) => {
