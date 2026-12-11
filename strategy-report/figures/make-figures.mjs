@@ -108,7 +108,30 @@ function points() {
   return svg(W, H, b);
 }
 
-const figs = { 'fig-evolution': evolution(), 'fig-opening': opening(), 'fig-points': points() };
+/** Figure 1: the final network beside the rule-based bot, one row per habit. Each row has its
+ *  own scale (the longer bar fills the row), so the bars compare the two players within a
+ *  row, and the printed values carry the magnitudes. */
+function profile() {
+  const byId = Object.fromEntries(data('agents.csv').map(a => [a.agent_id, a]));
+  const rows = [['cards', 'Cards bought', 1], ['l1', 'Level 1 cards bought', 1], ['reserves', 'Reserves', 1],
+    ['twoOfAKind', 'Two-of-a-kind token takes', 2], ['sages', 'Nobles taken', 2], ['elements3', 'Gem colours with 3+ cards', 2]];
+  const W = 650, x0 = 196, x1 = W - 60, bh = 13, rowH = 46, top = 34;
+  let b = legend([['Final network', BLUE, 'box'], ['Rule-based bot', ORANGE, 'box']], 8, 16);
+  rows.forEach(([key, label, digits], i) => {
+    const y = top + i * rowH, ai = byId.final[key], bot = byId.bot[key], max = Math.max(ai, bot);
+    if (i) b += `<line x1="8" x2="${W - 8}" y1="${y - 6}" y2="${y - 6}" stroke="${GRID}"/>`;
+    b += text(8, y + bh + 6, label, { fill: INK, size: 12 });
+    [[ai, BLUE], [bot, ORANGE]].forEach(([v, color], k) => {
+      const yy = y + k * (bh + 3), w = Math.max(v / max * (x1 - x0), 2);
+      b += `<rect x="${x0}" y="${yy}" width="${w.toFixed(1)}" height="${bh}" rx="3" fill="${color}"/>`;
+      b += text(x0 + w + 6, yy + bh - 2, v.toFixed(digits), { fill: INK, size: 11 });
+    });
+  });
+  b += text(8, top + rows.length * rowH + 6, 'Per player per game, each player in games against itself. Each row has its own scale.', { size: 10 });
+  return svg(W, top + rows.length * rowH + 14, b);
+}
+
+const figs = { 'fig-profile': profile(), 'fig-evolution': evolution(), 'fig-opening': opening(), 'fig-points': points() };
 for (const [name, s] of Object.entries(figs)) writeFileSync(join(here, `${name}.svg`), s);
 
 // Print each SVG to a one-page PDF of the same size (96 px = 1 in), vector throughout.

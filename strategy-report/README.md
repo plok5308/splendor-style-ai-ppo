@@ -1,7 +1,7 @@
 # Strategy report
 
 **[report.pdf](report.pdf)**: *Reserve, Concentrate, Skip the Nobles: How a Self-Play
-Agent Plays a Two-Player Splendor-Style Game* (December 2026).
+Agent Plays a Two-Player Splendor-Style Game*, Jinseok Park, December 2026.
 
 A behavioural analysis of the PPO agent behind [Pentacle](https://playpentacle.com): what
 the strongest network does over 2,000 games against itself, compared with a rule-based bot
