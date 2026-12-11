@@ -1,0 +1,2 @@
+match,games,final_network_wins,draws,win_pct,ci_low_pct,ci_high_pct
+final network vs rule-based bot,1000,948,0,94.8,93.2,96.0

@@ -1,0 +1,234 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{subcaption}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.75}
+
+\title{Reserve, Concentrate, Skip the Nobles:\\How a Self-Play Agent Plays a Two-Player Splendor-Style Game}
+\author{Pentacle project\\\small\url{https://playpentacle.com} \quad \url{https://github.com/plok5308/splendor-style-ai-ppo}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We trained an agent for a two-player card game with the same cards and setup as \emph{Splendor} by proximal policy optimization (PPO), purely from self-play, and recorded every move of 2,000 games between the final network and itself. We compare it with a rule-based bot that follows the usual advice (buy cheap cards, build an engine, collect nobles) and with checkpoints taken earlier in training. The agent's play departs from that advice in five consistent ways. It opens with three different gems and almost never takes two of a kind (0.24 times per game against the bot's 3.43). It reserves on a quarter of its moves, 99\% of the time taking a gold token with the card, and buys 69\% of the cards it reserves. It concentrates on one or two gem colours and favours level~3 cards priced in a single colour. It buys about 10 cards per game, only 4.3 of them from level~1, and takes 0.03 nobles per game. And it scores late: 1.2 points at round 10, 5.5 at round 20, with the winner scoring 8.8 of its 15.7 points in its last eight rounds. Across the checkpoints from one training run, level~1 purchases, nobles and the number of colours collected decrease while reserves increase, and the style changes little when a light Monte Carlo tree search is added. The final network beats the rule-based bot in 94.8\% of 1,000 games (95\% CI 93.2--96.0\%). We discuss why these choices may pay off in the two-player game and where the evidence stops.
+\end{abstract}
+
+\section{Introduction}
+
+\emph{Splendor} \cite{splendor} is a widely played engine-building card game. Players take gem tokens, buy development cards that give a permanent discount of one gem, and race to 15 prestige points. Most published strategy advice is built around that discount: buy cheap level~1 cards early, let the discounts make later cards affordable, and plan around the nobles, which give 3 points to a player who owns enough cards of the right colours.
+
+Self-play reinforcement learning has repeatedly found strong strategies that differ from human convention \cite{alphago,alphagozero}. We asked what such an agent does in two-player Splendor-style play when nobody tells it what good play looks like. The game it plays is \emph{Pentacle}, a free browser game we built with the same 90 cards, ten nobles and two-player token counts as Splendor (Section~\ref{sec:game}). The agent is the computer opponent in that game.
+
+This report describes the agent's behaviour, not a new learning method. Its contributions are:
+\begin{itemize}
+\item a quantitative profile of a strong self-play agent's two-player strategy, measured over 2,000 games and compared with a rule-based baseline (Section~\ref{sec:results});
+\item the same measurements for checkpoints across training, which show the strategy forming (Section~\ref{sec:evolution});
+\item the aggregated data behind every number, in the \texttt{data/} directory of the repository.
+\end{itemize}
+The training code and network weights are not released; the agent can be played at \url{https://playpentacle.com}.
+
+\section{The game}\label{sec:game}
+
+Pentacle follows the two-player setup of Splendor: 40 level~1, 30 level~2 and 20 level~3 development cards with the same costs, gems and points; three of the ten nobles in play; four tokens of each of the five gem colours and five gold tokens. Four cards of each level are face up. On a turn a player does one of: take three tokens of different colours (fewer if fewer colours are available); take two tokens of one colour, if at least four of that colour are in the bank; reserve a face-up card (at most three held), receiving one gold token if any are left; or buy a face-up or reserved card. A player with no legal move passes. Gold is wild. A player may hold at most ten tokens at the end of a turn. A noble visits a player whose cards meet its requirement, which is four cards in each of two colours or three in each of three colours. When a player reaches 15 points the round is completed, so both players have had the same number of turns; the higher score wins, a tie goes to the player with fewer cards, and equal points and cards is a draw.
+
+Pentacle differs from Splendor in one rule: a player may reserve only face-up cards, not the top card of a deck. It also fixes a few details that the rules leave to the players: if two nobles qualify at once the first one visits, a bot's excess tokens are discarded automatically, and a game is stopped after 60 rounds (no game in this report came close: the final network's games lasted 22 to 36 rounds). It also renames the components (the gem colours are five elements, gold is \emph{qi} and nobles are \emph{sages}); this report uses the Splendor names. Pentacle is not affiliated with Splendor or its publisher.
+
+\section{Agents}\label{sec:agents}
+
+\paragraph{The learning agent.} The network is a small transformer-style encoder \cite{transformer} over the cards, tokens and players, with a policy head and a value head. It was trained by PPO \cite{ppo} purely from self-play against a pool of its own earlier versions, with no human games and no hand-written strategy. Its input is what a player sees: face-up cards, the bank, the nobles, and both players' tokens, cards and reserved cards. The order of the face-down decks is not observed. Architecture and training details are not part of this report.
+
+\paragraph{Checkpoints.} The game offers difficulty levels 4 to 8 as checkpoints taken at increasing points of training. Level~4 comes from a separate, shorter training run; levels 5 to 8 come from one run. We also include an \emph{early checkpoint} from an earlier training run. We call the level~8 network the \emph{final network}.
+
+\paragraph{Search.} Level~8 (Legend) adds a light Monte Carlo tree search \cite{uct} with eight simulations per move on top of the final network. The face-down decks are reshuffled in every simulation, so the search never uses their true order \cite{pimc}.
+
+\paragraph{Rule-based bot.} The baseline is a greedy bot. It scores every legal move with fixed rules and plays the best. Any purchase outscores every other move, so it buys whenever it can, preferring cards with points and cards that bring it closer to a noble. Otherwise it usually takes tokens toward the face-up or reserved card it is closest to affording (counting its discounts and tokens but not its gold), sometimes two of one colour; a reserve can outscore a token take that does not help that card, but it reserves rarely (0.7 times per game). It plays levels 1 to 3 of the game; at levels 1 and 2, 50\% and 30\% of its moves are a random token take or purchase. We use the full-strength level~3.
+
+\paragraph{Strength.} Table~\ref{tab:elo} gives the Elo ratings \cite{elo} of the levels, measured from games between them with every bot playing exactly as it does in the game and anchored at the rule-based bot = 1113. A 200-point gap corresponds to the stronger side winning about three games in four.
+
+\begin{table}[tbp]
+\centering\small
+\begin{tabular}{llr}
+\toprule
+Level & Player & Elo \\
+\midrule
+1 & Rule-based bot, 50\% random moves & 839 \\
+2 & Rule-based bot, 30\% random moves & 1005 \\
+3 & Rule-based bot & 1113 \\
+4 & Network, separate shorter run & 1185 \\
+5 & Network checkpoint & 1370 \\
+6 & Network checkpoint & 1529 \\
+7 & Network checkpoint & 1702 \\
+8 & Final network + MCTS (8 simulations) & $\approx$1893 \\
+\bottomrule
+\end{tabular}
+\caption{The difficulty levels. Level~8 is rated from fewer games than the others and is accurate to roughly $\pm$100.}
+\label{tab:elo}
+\end{table}
+
+\section{Method}\label{sec:method}
+
+Each agent played games against a copy of itself, choosing its single most probable move each turn, as the game plays it. The first player alternated every game, and each game had its own random seed. The final network played 2,000 games; with search, 160; the rule-based bot, the early checkpoint and levels 5 to 7, 1,000 each; level~4, 200. The final network also played 1,000 games against the rule-based bot.
+
+We recorded every move: its type, the card bought or reserved, the gold spent or received, and each player's tokens, cards and points. Averages are per player per game. Because the two sides of a self-play game are not independent, confidence intervals treat the game as the unit: we average the two players in each game and report the mean $\pm\,1.96$ standard errors across games. For win rates we use the Wilson interval \cite{wilson}. With 2,000 games the half-width is below 0.1 for most per-game counts and at most 2.2 percentage points for a proportion of games; Table~\ref{tab:profile} gives the intervals.
+
+\section{Results}\label{sec:results}
+
+Table~\ref{tab:profile} summarizes the final network and the rule-based bot. The two finish with similar scores in similar game lengths, but get there in very different ways.
+
+\begin{table}[tbp]
+\centering\small
+\begin{tabular}{lrrr}
+\toprule
+Per player per game & Final network & With search & Rule-based bot \\
+\midrule
+Game length (rounds) & 28.6 $\pm$ 0.1 & 28.8 $\pm$ 0.3 & 29.3 $\pm$ 0.1 \\
+Final points & 13.9 $\pm$ 0.1 & 14.0 $\pm$ 0.2 & 12.9 $\pm$ 0.1 \\
+Cards bought & 9.8 $\pm$ 0.1 & 9.9 $\pm$ 0.2 & 19.2 $\pm$ 0.1 \\
+\quad level 1 / 2 / 3 & 4.3 / 4.2 / 1.3 & 4.4 / 4.1 / 1.4 & 15.3 / 3.4 / 0.5 \\
+Points from level 1 / 2 / 3 cards & 0.6 / 7.8 / 5.5 & 0.6 / 7.6 / 5.6 & 1.9 / 5.5 / 1.7 \\
+Nobles & 0.03 $\pm$ 0.01 & 0.06 $\pm$ 0.02 & 1.32 $\pm$ 0.02 \\
+Reserves & 7.21 $\pm$ 0.05 & 7.24 $\pm$ 0.17 & 0.72 $\pm$ 0.04 \\
+\quad share of all moves & 25.3\% & 25.2\% & 2.5\% \\
+\quad later bought & 68.6\% & 67.8\% & 4.9\% \\
+Gold spent per card bought & 0.69 & 0.69 & 0.04 \\
+Two-of-a-kind takes & 0.24 $\pm$ 0.02 & 0.20 $\pm$ 0.05 & 3.43 $\pm$ 0.07 \\
+Gem colours with 3+ cards & 1.64 $\pm$ 0.02 & 1.66 $\pm$ 0.08 & 4.38 $\pm$ 0.03 \\
+First player wins & 53.2\% & 52.9\% & 58.1\% \\
+\midrule
+Games & 2,000 & 160 & 1,000 \\
+\bottomrule
+\end{tabular}
+\caption{Profile of the final network (alone and with level~8's search) and the rule-based bot, each in games against itself. $\pm$ is the 95\% confidence half-width over games.}
+\label{tab:profile}
+\end{table}
+
+\subsection{The opening}
+
+On its first turn the final network takes three different gems in 73\% of player-games, reserves in 27\% and takes two of a kind in 0.4\%; on its second turn it takes three different gems in 85\% and reserves in 15\% (Figure~\ref{fig:opening}). It takes two of a kind in its first three turns in only 0.6\% of player-games, and buys a card by its third turn in 7\%. The rule-based bot opens with two of a kind in 69\% of player-games and has bought a level~1 card by its third turn in 51\%.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig-opening.pdf}
+\caption{Move types on each player's first three turns, as a share of player-games, in games of each agent against itself.}
+\label{fig:opening}
+\end{figure}
+
+The early reserves look like targets rather than blocks. In 61\% of player-games the final network reserves in its first three turns, a level~1 card in 57\% of these cases and a level~2 card in 41\%. It goes on to buy 95\% of these early reserves, on average around round 10. The four most common three-turn openings are three different gems on all three turns (34\%); two such turns followed by reserving a level~1 card (12\%) or a level~2 card (12\%); and reserving a level~1 card on the first turn, then two three-gem turns (9\%). The plain three-token opening is played by 46\% of first players but only 21\% of second players, who reserve earlier.
+
+\subsection{Reserves and gold}
+
+A quarter of the final network's moves are reserves, 7.2 per game against the bot's 0.7. Three measurements are consistent with reserving both to obtain gold and to secure cards it means to buy. First, 99\% of its reserves come with a gold token: it rarely reserves when no gold is left. Second, it buys 69\% of the cards it reserves. Third, it spends gold freely, 0.69 gold per card bought against the bot's 0.04. Reserved cards supply much of its score: in the games it wins, 72\% of its points come from cards it reserved first.
+
+\begin{figure}[tbp]
+\centering
+\begin{subfigure}[t]{0.42\textwidth}\centering
+\includegraphics[width=\linewidth]{figures/strategy-mid-en.jpg}
+\caption{Round 13.}
+\end{subfigure}\hspace{0.06\textwidth}%
+\begin{subfigure}[t]{0.42\textwidth}\centering
+\includegraphics[width=\linewidth]{figures/strategy-late-en.jpg}
+\caption{Round 26.}
+\end{subfigure}
+\caption{One game between two copies of the final network, from the game's interface (gold is shown as qi, nobles as sages). We follow the bottom player. At round 13 it has 0 points and four cards but three reserved cards, worth 2, 2 and 4 points, and 2 gold. By round 26 it has 12 points from nine cards and no nobles; it wins at round 29.}
+\label{fig:game}
+\end{figure}
+
+\subsection{Concentration and level 3 price shapes}
+
+At the end of a game the final network has three or more cards in only 1.64 colours on average; the bot has 4.38. Each colour has one level~3 card of each of four price shapes (Figure~\ref{fig:shapes}), so each shape makes up a quarter of the level~3 deck. The shares bought differ sharply (Table~\ref{tab:shapes}): the network favours the shapes concentrated in one colour, the bot the evenly spread one. A plausible reading, which these aggregates do not test directly, is that the bot's discounts in every colour make the spread price affordable, while the network pays the large single-colour prices with discounts in its main colour plus gold.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=0.62\textwidth]{figures/strategy-shapes-en.jpg}
+\caption{The four level~3 price shapes, shown on one colour's four level~3 cards. From left: 7 of one colour, 7 + 3, 6 + 3 + 3, and 3 + 3 + 3 + 5.}
+\label{fig:shapes}
+\end{figure}
+
+\begin{table}[tbp]
+\centering\small
+\begin{tabular}{lrrr}
+\toprule
+Level 3 price shape & Points & Final network & Rule-based bot \\
+\midrule
+7 of one colour & 4 & 37\% & 17\% \\
+7 + 3 & 5 & 28\% & 7\% \\
+6 + 3 + 3 & 4 & 22\% & 22\% \\
+3 + 3 + 3 + 5 & 3 & 13\% & 54\% \\
+\bottomrule
+\end{tabular}
+\caption{Level~3 cards bought, by price shape.}
+\label{tab:shapes}
+\end{table}
+
+\subsection{Nobles and the number of cards}
+
+The final network takes 0.03 nobles per game; the bot, 1.32. A noble asks for four cards in each of two colours or three in each of three, which is hard to meet for a player holding 3+ cards in only 1.64 colours. The network also buys about half as many cards as the bot (9.8 against 19.2), and only 4.3 from level~1, against 15.3. Its points come almost entirely from level~2 (7.8) and level~3 (5.5) cards, so it gets 1.41 points per card bought against the bot's 0.47 from cards alone.
+
+\subsection{Tempo and the endgame}
+
+The network scores late (Figure~\ref{fig:points}). It has 1.2 points on average at the start of round 10 and 5.5 at round 20; the median game lasts 29 rounds. The winner finishes with 15.7 points on average, 8.8 of them scored in its last eight rounds and 4.6 in its last three. An early lead is a weak predictor: in games where one player is ahead at round 10, that player wins 56\%; ahead at round 20, 67\%.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig-points.pdf}
+\caption{Average points at the start of each round in games of each agent against itself. The curves are shown through round 26, by which 15\% of the final network's games have ended (its games last 22 to 36 rounds).}
+\label{fig:points}
+\end{figure}
+
+The winner's purchase that takes it to its final score is a level~3 card in 50\% of wins and a level~2 card in 49\%; in 46\% of wins that card comes from the reserve. Of all games, 34\% are decided by two points or fewer, 4\% by the tie-break, and in 12\% the loser also reaches 15 points in the final round.
+
+\subsection{How the strategy formed during training}\label{sec:evolution}
+
+Figure~\ref{fig:evolution} shows the same measurements for the checkpoints. From level~5 to the final network, each later checkpoint buys fewer level~1 cards (9.9 to 4.3), takes fewer nobles (0.52 to 0.03), reserves more (2.4 to 7.2) and has fewer colours with 3+ cards (3.31 to 1.64). Not every habit moves this way: two-of-a-kind takes are almost absent at levels 5 and 6 (0.00 and 0.02 per game) and rise slightly to 0.24 in the final network. Level~4, from a separate shorter run, sits slightly off this trend. The first player wins 61.6\% of the early checkpoint's games and 58.1\% of the bot's, but only 48.7--53.2\% for levels 4 to 8.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig-evolution.pdf}
+\caption{Per-player, per-game averages across training, each checkpoint in games against itself. ``Early'' is an early checkpoint from an earlier training run; L4 to L8 are the difficulty levels (L8 without search). Bars are 95\% confidence intervals, mostly smaller than the markers. The dashed line is the rule-based bot.}
+\label{fig:evolution}
+\end{figure}
+
+The early checkpoint also reserves often (6.5 per game), but differently: it reserves a level~1 card on each of its first three turns in 57\% of player-games, then buys about 19 cards, 15 of them level~1, much like the bot, and takes 1.13 nobles per game. Its reserves then fall at level~4 and 5 (1.8 and 2.4 per game), when the checkpoints play like a careful beginner (37\% of level~5 player-games open with two three-token turns and a level~1 purchase), and rise again in the later checkpoints, together with the gold spent per card bought (0.14 at level~5, 0.32, 0.59, then 0.69). The final network's reserves are mostly level~2 (47\%) and level~3 (31\%) cards, while 69\% of the early checkpoint's reserves are level~1 cards.
+
+\subsection{Search and head-to-head strength}
+
+Adding level~8's search changes the style little: most measures in Table~\ref{tab:profile} are close to those of the network alone, the largest difference being nobles, 0.06 instead of 0.03 per game. Against the rule-based bot, the final network without search wins 948 of 1,000 games (94.8\%, 95\% CI 93.2--96.0\%), with sides alternating.
+
+\section{Discussion}\label{sec:discussion}
+
+We read the agent's habits as one plan, though the aggregates here do not establish the causal links. Concentrating on one or two colours makes nobles, which need four cards in each of two colours or three in each of three, hard to reach, and makes the single-colour level~3 cards relatively cheap. Those cards cost more than discounts alone cover, and the gold that comes with a reserve can pay the rest while the reserve secures the card. Fewer, more valuable cards would also explain the late scoring: the agent appears to spend the first half of a game on discounts in its colours and on reserved targets, then convert them into points.
+
+Several features of the two-player game plausibly favour this plan, though we have not tested them directly. With four tokens per colour, a take of two of a kind leaves two in the bank and blocks the same move for both players; three different gems are more flexible. Gold, five tokens shared by both players, is the only wild resource and is returned to the bank when spent, so reserving early and often keeps a steady supply. And a noble's 3 points cost several cards in colours the agent would not otherwise buy.
+
+\paragraph{Limitations.} The results hold for two players only; with three or four players the bank holds more tokens and more players compete for cards. Self-play finds a plan that is strong against its own style, not necessarily the best plan against all opponents: a human player has beaten level~8 more than once. Our evidence that the plan is strong comes from Elo across checkpoints and from a weak baseline; the 94.8\% win rate against the rule-based bot says the plan beats conventional engine building as the bot plays it, not as a strong human plays it. All networks share one design, and levels 5 to 8 come from a single training run. Finally, Pentacle has no blind reserve from the deck, which removes one use of the reserve action.
+
+\section{Conclusion}
+
+A PPO agent trained by self-play on a two-player Splendor-style game converged on a consistent strategy: three-gem openings, frequent reserves for gold and for targets it later buys, concentration on one or two colours, few cards, very few nobles, and a late finish. Most of these habits strengthen across the checkpoints of one training run, and the style survives the addition of search. We release the aggregated data and figures, and the agent itself can be played at \url{https://playpentacle.com}; strategy notes for players are at \url{https://playpentacle.com/en/strategy/}.
+
+\begin{thebibliography}{9}\small
+\bibitem{splendor} M.~Andr\'e. \emph{Splendor} [board game]. Space Cowboys, 2014.
+\bibitem{alphago} D.~Silver et al. Mastering the game of Go with deep neural networks and tree search. \emph{Nature}, 529:484--489, 2016.
+\bibitem{alphagozero} D.~Silver et al. Mastering the game of Go without human knowledge. \emph{Nature}, 550:354--359, 2017.
+\bibitem{ppo} J.~Schulman, F.~Wolski, P.~Dhariwal, A.~Radford, and O.~Klimov. Proximal policy optimization algorithms. arXiv:1707.06347, 2017.
+\bibitem{transformer} A.~Vaswani et al. Attention is all you need. In \emph{Advances in Neural Information Processing Systems 30}, 2017.
+\bibitem{uct} L.~Kocsis and C.~Szepesv\'ari. Bandit based Monte-Carlo planning. In \emph{European Conference on Machine Learning}, 2006.
+\bibitem{pimc} J.~Long, N.~R. Sturtevant, M.~Buro, and T.~Furtak. Understanding the success of perfect information Monte Carlo sampling in game tree search. In \emph{AAAI Conference on Artificial Intelligence}, 2010.
+\bibitem{elo} A.~E. Elo. \emph{The Rating of Chessplayers, Past and Present}. Arco, 1978.
+\bibitem{wilson} E.~B. Wilson. Probable inference, the law of succession, and statistical inference. \emph{Journal of the American Statistical Association}, 22(158):209--212, 1927.
+\end{thebibliography}
+
+\end{document}

@@ -9,8 +9,24 @@ itself. Not affiliated with Splendor or its publisher.
 
 ![The game: the card table on the left, the AI's panel with its win chance on the right](images/game.png)
 
-This repository is a write-up of how the AI was built and measured. It contains no code
-and no model weights; the game and the AI run at playpentacle.com.
+This repository is a write-up of how the AI was built and measured, and of how it plays.
+It contains no training code and no model weights; the game and the AI run at
+playpentacle.com.
+
+## New: how the AI plays (strategy report)
+
+**[Reserve, Concentrate, Skip the Nobles: How a Self-Play Agent Plays a Two-Player
+Splendor-Style Game](strategy-report/report.pdf)** (PDF, 9 pages). Every move of 2,000
+games of the strongest network against itself, compared with a rule-based bot and with
+checkpoints from earlier in training. It opens with three different gems and almost never
+takes two of a kind, reserves on a quarter of its moves to collect gold, builds on one or
+two colours, buys about 10 cards a game, takes 0.03 nobles a game, and scores most of its
+points late. It beats the rule-based bot in 94.8% of 1,000 games.
+
+![How the strategy formed over training: fewer level 1 cards, fewer nobles, more reserves](strategy-report/figures/fig-evolution.svg)
+
+The aggregated data behind every number is in [`strategy-report/data/`](strategy-report/data/).
+A shorter version for players: [playpentacle.com/en/strategy/](https://playpentacle.com/en/strategy/).
 
 ## The AI
 
@@ -18,9 +34,9 @@ and no model weights; the game and the AI run at playpentacle.com.
   of the agent's own earlier versions. No human games, no hand-written strategy.
 - **Network.** A small transformer-style encoder over the cards, tokens and players, with
   a policy head and a value head.
-- **Levels.** Each difficulty level is a snapshot from a different point in training,
-  so each step up is the same kind of AI with more experience. Level 3 is the exception:
-  a hand-written greedy bot.
+- **Levels.** Levels 4 to 8 are snapshots from different points in training, so each
+  step up is the same kind of AI with more experience. Levels 1 to 3 are a hand-written
+  greedy bot; at levels 1 and 2, 50% and 30% of its moves are random.
 - **Search.** The top level adds a light Monte Carlo tree search (8 simulations per move)
   on top of the strongest network.
 - **Hidden information.** The only hidden state is the order of the face-down decks. The
@@ -31,12 +47,12 @@ and no model weights; the game and the AI run at playpentacle.com.
 - **Where it runs.** On Cloudflare Workers, in a TypeScript port of the network. The
   weights never reach the browser.
 
-![The 8 levels as a staircase of Elo, from Beginner at 791 to Legend at 1,893](images/levels.png)
+![The 8 levels as a staircase of Elo, from Beginner at 839 to Legend at 1,893](images/levels.png)
 
 | Level | Name | Opponent | Elo |
 |---|---|---|---|
-| 1 | Beginner | early PPO snapshot | 791 |
-| 2 | Apprentice | PPO snapshot | 928 |
+| 1 | Beginner | greedy bot, 50% random moves | 839 |
+| 2 | Apprentice | greedy bot, 30% random moves | 1005 |
 | 3 | Adept | greedy rule-based bot | 1113 |
 | 4 | Expert | PPO snapshot | 1185 |
 | 5 | Veteran | PPO snapshot | 1370 |

@@ -1,0 +1,7 @@
+agent,turn,three_different_pct,two_of_a_kind_pct,reserve_pct,buy_pct
+final network,1,72.6,0.4,27,0
+final network,2,84.9,0,15.1,0
+final network,3,57,0.2,36,6.8
+rule-based bot,1,31.4,68.7,0,0
+rule-based bot,2,73.4,13.6,13,0
+rule-based bot,3,20.9,13.8,14.1,51.3
