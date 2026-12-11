@@ -3,10 +3,10 @@
 **[report.pdf](report.pdf)**: *Reserve, Concentrate, Skip the Nobles: How a Self-Play
 Agent Plays a Two-Player Splendor-Style Game*, Jinseok Park, December 2026.
 
-A behavioural analysis of the PPO agent behind [Pentacle](https://playpentacle.com): what
+A behavioural analysis of the PPO agent behind [Pentacle](https://playpentacle.com/?ref=github_report): what
 the strongest network does over 2,000 games against itself, compared with a rule-based bot
 and with checkpoints from earlier in training. The training code and weights are not
-released; you can play the agent at [playpentacle.com](https://playpentacle.com).
+released; you can play the agent at [playpentacle.com](https://playpentacle.com/?ref=github_report).
 
 ## Contents
 

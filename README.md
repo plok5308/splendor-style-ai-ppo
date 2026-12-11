@@ -1,6 +1,6 @@
 # Pentacle: a Splendor-style board game AI trained by PPO self-play
 
-**Play it free in your browser: [playpentacle.com](https://playpentacle.com/)**. No install, no sign-up, works on phones.
+**Play it free in your browser: [playpentacle.com](https://playpentacle.com/?ref=github)**. No install, no sign-up, works on phones.
 
 Pentacle is a two-player engine-building card game in the style of Splendor. You take
 element tokens, buy cards that make later cards cheaper, attract sages, and race to 15
@@ -86,7 +86,7 @@ beat thirty-two only 55% of the time, at twice the CPU.
 
 ## Links
 
-- Play: [playpentacle.com](https://playpentacle.com/)
+- Play: [playpentacle.com](https://playpentacle.com/?ref=github)
 - How the AI works, in more detail: [playpentacle.com/en/ai/](https://playpentacle.com/en/ai/)
 - Rules with pictures: [playpentacle.com/en/rules/](https://playpentacle.com/en/rules/)
 
