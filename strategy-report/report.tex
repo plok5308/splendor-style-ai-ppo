@@ -57,9 +57,23 @@ Pentacle differs from Splendor in one rule: a player may reserve only face-up ca
 
 \paragraph{The learning agent.} The network is a small transformer-style encoder \cite{transformer} over the cards, tokens and players, with a policy head and a value head. It was trained by PPO \cite{ppo} purely from self-play against a pool of its own earlier versions, with no human games and no hand-written strategy. Its input is what a player sees: face-up cards, the bank, the nobles, and both players' tokens, cards and reserved cards. The order of the face-down decks is not observed. Architecture and training details are not part of this report.
 
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig-training.pdf}
+\caption{How the agent was trained. The current network plays games against versions drawn from a pool of its own earlier snapshots (left, a screen from one such game). Every position, move and result goes to the PPO update, which makes moves that came before wins a little more likely and trains the value head to predict the winner. Snapshots taken along the way join the pool of opponents; the game's levels 4 to 8 are such snapshots.}
+\label{fig:training}
+\end{figure}
+
 \paragraph{Checkpoints.} The game offers difficulty levels 4 to 8 as checkpoints taken at increasing points of training. Level~4 comes from a separate, shorter training run; levels 5 to 8 come from one run. We also include an \emph{early checkpoint} from an earlier training run. We call the level~8 network the \emph{final network}.
 
-\paragraph{Search.} Level~8 (Legend) adds a light Monte Carlo tree search \cite{uct} with eight simulations per move on top of the final network. A level~9 with 32 simulations per move is stronger (Table~\ref{tab:elo}) but is not offered in the game, because its moves cost too much server time; this report does not measure its play. The face-down decks are reshuffled in every simulation, so the search never uses their true order \cite{pimc}.
+\paragraph{Search.} Level~8 (Legend) adds a light Monte Carlo tree search \cite{uct} with eight simulations per move on top of the final network. A level~9 with 32 simulations per move is stronger (Table~\ref{tab:elo}) but is not offered in the game, because its moves cost too much server time; this report does not measure its play. The face-down decks are reshuffled in every simulation, so the search never uses their true order \cite{pimc}. Figure~\ref{fig:search} follows one such decision.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig-search.pdf}
+\caption{How level~8 chooses a move, at the round-13 position of Figure~\ref{fig:game}a. One evaluation of the network gives a probability for each of the 10 legal moves and, from its value head, an 84\% chance to win. Of the eight simulations, the first evaluates the position itself and the other seven all go to the network's favourite move, taking white, green and red tokens, and look at four replies of the opponent. The search keeps that move and lowers the win estimate to 70\%. Values come from the network's own value head with the position on its own, so they differ from the separately trained win chance the game shows. The data are in \texttt{data/search\_example.json}.}
+\label{fig:search}
+\end{figure}
 
 \paragraph{Rule-based bot.} The baseline is a greedy bot. It scores every legal move with fixed rules and plays the best. Any purchase outscores every other move, so it buys whenever it can, preferring cards with points and cards that bring it closer to a noble. Otherwise it usually takes tokens toward the face-up or reserved card it is closest to affording (counting its discounts and tokens but not its gold), sometimes two of one colour; a reserve can outscore a token take that does not help that card, but it reserves rarely (0.7 times per game). It plays levels 1 to 3 of the game; at levels 1 and 2, 50\% and 30\% of its moves are a random token take or purchase. We use the full-strength level~3.
 

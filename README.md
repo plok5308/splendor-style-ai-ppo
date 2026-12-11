@@ -16,7 +16,7 @@ playpentacle.com.
 ## New: how the AI plays (strategy report)
 
 **[Reserve, Concentrate, Skip the Nobles: How a Self-Play Agent Plays a Two-Player
-Splendor-Style Game](strategy-report/report.pdf)** (Jinseok Park, PDF, 9 pages). Every move of 2,000
+Splendor-Style Game](strategy-report/report.pdf)** (Jinseok Park, PDF, 10 pages). Every move of 2,000
 games of the strongest network against itself, compared with a rule-based bot and with
 checkpoints from earlier in training. It opens with three different gems and almost never
 takes two of a kind, reserves on a quarter of its moves to collect gold, builds on one or

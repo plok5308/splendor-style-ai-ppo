@@ -13,8 +13,8 @@ released; you can play the agent at [playpentacle.com](https://playpentacle.com)
 | Path | What it is |
 |---|---|
 | `report.tex`, `report.pdf` | The report (pdflatex, standard packages only) |
-| `figures/make-figures.mjs` | Draws the three charts from `data/` as SVG and prints them to PDF |
-| `figures/*.svg`, `figures/*.pdf` | The charts |
+| `figures/make-figures.mjs` | Draws the charts and the two method diagrams from `data/` as SVG and prints them to PDF |
+| `figures/*.svg`, `figures/*.pdf` | The charts and diagrams (`fig-training`: PPO self-play; `fig-search`: one move chosen by MCTS) |
 | `figures/*.jpg` | Screens from the game, from one recorded game of the final network |
 | `data/agents.csv` | Per-agent averages per player per game, with 95% half-widths (`_ci`) |
 | `data/head_to_head.csv` | Final network against the rule-based bot, 1,000 games, Wilson interval |
@@ -23,6 +23,7 @@ released; you can play the agent at [playpentacle.com](https://playpentacle.com)
 | `data/level3_price_shapes.csv` | Level 3 cards bought, by price shape |
 | `data/measures.csv` | Every other number the report quotes |
 | `data/elo.csv` | Elo of the game's levels (level 9 is not offered in the game) |
+| `data/search_example.json` | The worked example in `fig-search`: policy, value and the 8-simulation search at one position |
 
 Agents in `agents.csv`: `early` (an early checkpoint from an earlier training run), `L4`
 to `L7` (the game's levels), `final` (the level 8 network without search),

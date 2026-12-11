@@ -131,7 +131,80 @@ function profile() {
   return svg(W, top + rows.length * rowH + 14, b);
 }
 
-const figs = { 'fig-profile': profile(), 'fig-evolution': evolution(), 'fig-opening': opening(), 'fig-points': points() };
+// ---------------------------------------------------------------- method diagrams
+const LINE = '#9aa3b5', BOX = '#f5f7fa', AQUA_TEXT = '#128a5f'; // aqua darkened for text on white
+const jpeg = f => `data:image/jpeg;base64,${readFileSync(join(here, f)).toString('base64')}`;
+const shot = (f, x, y, w) => `<image href="${jpeg(f)}" x="${x}" y="${y}" width="${w}" height="${(w * 900 / 554).toFixed(1)}"/>` +
+  `<rect x="${x}" y="${y}" width="${w}" height="${(w * 900 / 554).toFixed(1)}" rx="4" fill="none" stroke="${LINE}"/>`;
+/** A box with a bold title and lines of small text (each line already short enough). */
+const box = (x, y, w, h, title, lines, { accent = INK, fill = BOX } = {}) =>
+  `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="${fill}" stroke="${LINE}"/>` +
+  text(x + 10, y + 19, title, { fill: accent, weight: 700, size: 12 }) +
+  lines.map((l, i) => text(x + 10, y + 37 + i * 15, l, { fill: INK, size: 11 })).join('');
+const arrow = (pts, label, at) => {
+  const d = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x},${y}`).join(' ');
+  const [x1, y1] = pts[pts.length - 2], [x2, y2] = pts[pts.length - 1], a = Math.atan2(y2 - y1, x2 - x1);
+  const head = [[x2, y2], [x2 - 8 * Math.cos(a - 0.45), y2 - 8 * Math.sin(a - 0.45)], [x2 - 8 * Math.cos(a + 0.45), y2 - 8 * Math.sin(a + 0.45)]];
+  return `<path d="${d}" fill="none" stroke="${MUTED}" stroke-width="1.5"/><polygon points="${head.map(p => p.map(v => v.toFixed(1)).join(',')).join(' ')}" fill="${MUTED}"/>` +
+    (label ? text(at[0], at[1], label, { size: 10, anchor: at[2] ?? 'middle' }) : '');
+};
+const moveText = m => m.type === 'coin3' ? `Take ${m.colours.join(', ')}` : m.type === 'coin2' ? `Take two ${m.colours[0]}`
+  : `${{ buy: 'Buy', buyReserved: 'Buy reserved', reserve: 'Reserve' }[m.type]} level ${m.card.level} ${m.card.colour} (${m.card.points} pt)`;
+
+/** Training: self-play games feed PPO, which updates the network that plays them. */
+function training() {
+  const W = 650, H = 318;
+  let b = text(8, 16, 'Self-play game', { fill: INK, weight: 700, size: 12 }) + shot('strategy-late-en.jpg', 8, 26, 140);
+  b += box(204, 26, 188, 96, 'Game records', ['Every position and move,', 'and who won the game']);
+  b += box(448, 26, 194, 96, 'PPO update', ['Moves that came before a win', 'become a little more likely;', 'the value head learns to', 'predict the winner'], { accent: BLUE });
+  b += box(448, 150, 194, 112, 'Network', ['Transformer-style encoder', 'over cards, tokens, players', 'Policy head: a probability', 'for every legal move', 'Value head: chance to win'], { accent: BLUE });
+  b += box(204, 150, 188, 112, 'Pool of earlier versions', ['Snapshots of the network', 'taken during training', '', 'Levels 4 to 8 of the game', 'are such snapshots']);
+  b += arrow([[148, 72], [204, 72]]) + arrow([[392, 72], [448, 72]]) + arrow([[545, 122], [545, 150]]);
+  b += arrow([[448, 206], [392, 206]], 'snapshot', [420, 198]);
+  b += arrow([[204, 228], [148, 228]], 'opponent', [176, 220]);
+  b += arrow([[545, 262], [545, 298], [78, 298], [78, 254]], 'the current network plays the next games', [312, 292]);
+  return svg(W, H, b);
+}
+
+/** Search: one real position, what the network says and what eight simulations add. */
+function searchExample() {
+  const ex = JSON.parse(readFileSync(join(here, '../data/search_example.json'), 'utf8'));
+  const W = 650, H = 344, pct = v => `${Math.round(v * 100)}%`;
+  let b = text(8, 16, 'Round 13, bottom player to move', { fill: INK, weight: 700, size: 12 }) + shot('strategy-mid-en.jpg', 8, 26, 150);
+  // Network: policy bars and value.
+  const nx = 196, ny = 26, nw = 446;
+  b += `<rect x="${nx}" y="${ny}" width="${nw}" height="122" rx="6" fill="${BOX}" stroke="${LINE}"/>`;
+  b += text(nx + 10, ny + 19, 'Network (one evaluation)', { fill: BLUE, weight: 700, size: 12 });
+  ex.policy.slice(0, 3).forEach((p, i) => {
+    const y = ny + 32 + i * 20, bw = Math.max(p.p * 150, 1.5);
+    b += text(nx + 10, y + 11, moveText(p.move), { fill: INK, size: 11 });
+    b += `<rect x="${nx + 200}" y="${y + 2}" width="${bw.toFixed(1)}" height="11" rx="2" fill="${BLUE}"/>` + text(nx + 206 + bw, y + 11, p.p < 0.01 ? '<1%' : pct(p.p), { fill: INK, size: 11 });
+  });
+  b += text(nx + 10, ny + 106, `Policy over ${ex.legalMoves} legal moves (top 3 shown) · value head: ${pct(ex.networkWinChance)} chance to win`, { size: 10.5 });
+  // Search: the tree that eight simulations built.
+  const sy = 166;
+  b += `<rect x="${nx}" y="${sy}" width="${nw}" height="152" rx="6" fill="${BOX}" stroke="${LINE}"/>`;
+  b += text(nx + 10, sy + 19, `Search (MCTS, ${ex.search.simulations} simulations)`, { fill: AQUA_TEXT, weight: 700, size: 12 });
+  b += text(nx + 10, sy + 36, 'Each simulation reshuffles the face-down decks, follows the policy, and', { fill: INK, size: 10.5 });
+  b += text(nx + 10, sy + 50, 'scores the position it reaches with the value head.', { fill: INK, size: 10.5 });
+  const rx = nx + 16, ry = sy + 74;
+  b += `<circle cx="${rx}" cy="${ry}" r="5" fill="${INK}"/>`;
+  b += `<line x1="${rx + 5}" y1="${ry}" x2="${rx + 26}" y2="${ry}" stroke="${MUTED}" stroke-width="1.5"/>`;
+  b += text(rx + 32, ry + 4, `${moveText(ex.search.chosen)}: ${ex.search.visits} of ${ex.search.simulations}`, { fill: INK, size: 11, weight: 700 });
+  const groups = {};
+  for (const r of ex.search.opponentReplies) {
+    const k = r.move.type === 'reserve' ? `reserve a level ${r.move.card.level} card` : r.move.type === 'coin3' ? 'take three different' : moveText(r.move).toLowerCase();
+    groups[k] = (groups[k] ?? 0) + r.visits;
+  }
+  const replies = Object.entries(groups).sort((a, c) => c[1] - a[1]).map(([k, v]) => `${k} (${v})`).join(', ');
+  b += text(rx + 32, ry + 20, 'Opponent replies examined:', { size: 10.5 });
+  b += text(rx + 32, ry + 34, replies, { size: 10.5 });
+  b += text(nx + 10, sy + 140, `Plays: ${moveText(ex.search.chosen).toLowerCase()} · win chance after search: ${pct(ex.search.winChance)}`, { fill: INK, size: 11, weight: 700 });
+  b += arrow([[158, 87], [196, 87]]) + arrow([[158, 233], [196, 233]]);
+  return svg(W, H, b);
+}
+
+const figs = { 'fig-training': training(), 'fig-search': searchExample(), 'fig-profile': profile(), 'fig-evolution': evolution(), 'fig-opening': opening(), 'fig-points': points() };
 for (const [name, s] of Object.entries(figs)) writeFileSync(join(here, `${name}.svg`), s);
 
 // Print each SVG to a one-page PDF of the same size (96 px = 1 in), vector throughout.
@@ -145,7 +218,7 @@ let id = 0; const pending = new Map(); ws.onmessage = e => { const m = JSON.pars
 const send = (method, params = {}) => new Promise(r => { const i = ++id; pending.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
 for (const [name, s] of Object.entries(figs)) {
   const [, w, h] = s.match(/width="(\d+)" height="(\d+)"/).map(Number);
-  const html = `<!doctype html><title>${name}</title><style>@page{margin:0}html,body{margin:0}svg{display:block}</style>${s}`;
+  const html = `<!doctype html><meta charset="utf-8"><title>${name}</title><style>@page{margin:0}html,body{margin:0}svg{display:block}</style>${s}`;
   await send('Page.navigate', { url: 'data:text/html;base64,' + Buffer.from(html).toString('base64') }); await sleep(400);
   const pdf = await send('Page.printToPDF', { paperWidth: w / 96, paperHeight: h / 96, marginTop: 0, marginBottom: 0, marginLeft: 0, marginRight: 0, printBackground: true, pageRanges: '1' });
   writeFileSync(join(here, `${name}.pdf`), Buffer.from(pdf.data, 'base64'));

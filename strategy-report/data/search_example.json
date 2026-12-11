@@ -1,0 +1,121 @@
+{
+ "position": "Round 13 of a game between two copies of the final network (the round-13 screen in the report); the bottom player is to move.",
+ "legalMoves": 10,
+ "networkWinChance": 0.8416472971439362,
+ "policy": [
+  {
+   "move": {
+    "type": "coin3",
+    "colours": [
+     "white",
+     "green",
+     "red"
+    ]
+   },
+   "p": 0.8235082127801214
+  },
+  {
+   "move": {
+    "type": "coin3",
+    "colours": [
+     "green",
+     "red",
+     "black"
+    ]
+   },
+   "p": 0.16884396110236846
+  },
+  {
+   "move": {
+    "type": "coin3",
+    "colours": [
+     "white",
+     "green",
+     "black"
+    ]
+   },
+   "p": 0.005539124217718569
+  },
+  {
+   "move": {
+    "type": "buyReserved",
+    "card": {
+     "level": 2,
+     "colour": "red",
+     "points": 2
+    }
+   },
+   "p": 0.0016429327646257377
+  },
+  {
+   "move": {
+    "type": "coin3",
+    "colours": [
+     "white",
+     "red",
+     "black"
+    ]
+   },
+   "p": 0.0003990082811639775
+  }
+ ],
+ "search": {
+  "simulations": 8,
+  "chosen": {
+   "type": "coin3",
+   "colours": [
+    "white",
+    "green",
+    "red"
+   ]
+  },
+  "visits": 7,
+  "winChance": 0.6980249594364847,
+  "opponentReplies": [
+   {
+    "move": {
+     "type": "reserve",
+     "card": {
+      "level": 2,
+      "colour": "black",
+      "points": 1
+     }
+    },
+    "visits": 3
+   },
+   {
+    "move": {
+     "type": "coin3",
+     "colours": [
+      "white",
+      "red",
+      "black"
+     ]
+    },
+    "visits": 1
+   },
+   {
+    "move": {
+     "type": "reserve",
+     "card": {
+      "level": 3,
+      "colour": "red",
+      "points": 5
+     }
+    },
+    "visits": 1
+   },
+   {
+    "move": {
+     "type": "reserve",
+     "card": {
+      "level": 3,
+      "colour": "green",
+      "points": 4
+     }
+    },
+    "visits": 1
+   }
+  ]
+ }
+}
