@@ -15,6 +15,7 @@ released; you can play the agent at [playpentacle.com](https://playpentacle.com/
 | `report.tex`, `report.pdf` | The report (pdflatex, standard packages only) |
 | `figures/make-figures.mjs` | Draws the charts and the two method diagrams from `data/` as SVG and prints them to PDF |
 | `figures/*.svg`, `figures/*.pdf` | The charts and diagrams (`fig-training`: PPO self-play; `fig-search`: one move chosen by MCTS) |
+| `figures/png/*.jpg` | The same four figures as JPEG, for pages that cannot show SVG or PDF |
 | `figures/*.jpg` | Screens from the game, from one recorded game of the final network |
 | `data/agents.csv` | Per-agent averages per player per game, with 95% half-widths (`_ci`) |
 | `data/head_to_head.csv` | Final network against the rule-based bot, 1,000 games, Wilson interval |
